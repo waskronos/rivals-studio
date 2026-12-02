@@ -1,0 +1,8 @@
+const {readPage}=require('./source-art.cjs');
+const {imageUrl}=require('./artwork.cjs');
+const BASE='https://marvelrivals.fandom.com/wiki/';
+function page(name,hero,suffix=true){const title=suffix?`${name} (${hero})`:name;return BASE+encodeURIComponent(title.replace(/\s+/g,'_')).replace(/%28/g,'(').replace(/%29/g,')');}
+function hasId(html,id){const plain=String(html).replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ');return new RegExp(`\\bID\\s*(?:NO\\.)?\\s*${id}\\b`,'i').test(plain);}
+function candidates(html,hero,name){const input=String(html).replace(/\\\//g,'/').replaceAll('&amp;','&');const urls=[];const re=/https:\/\/static\.wikia\.nocookie\.net\/marvel-rivals\/images\/[a-f0-9]\/([a-f0-9]{2})\/[^\s"'<>\\]+?\.(?:png|webp|jpe?g)/gi;const tokens=(hero+' '+name).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(x=>x.length>2);for(const match of input.matchAll(re)){const raw=match[0];let url;try{url=imageUrl(raw);}catch{continue}const filename=decodeURIComponent(new URL(url).pathname.split('/').pop()).toLowerCase().replace(/[^a-z0-9]+/g,' ');if(!/\bfull\b/.test(filename)||tokens.filter(x=>filename.includes(x)).length<Math.min(2,tokens.length))continue;if(!urls.includes(url))urls.push(url);}return urls.slice(0,4);}
+async function find(hero,name,id,fetcher=fetch){let reached=false,lastError;for(const url of [page(name,hero),page(name,hero,false)]){try{const html=await readPage(url,fetcher);reached=true;if(hasId(html,id))return {page:url,images:candidates(html,hero,name)};}catch(e){lastError=e;}}if(!reached&&lastError&&!/HTTP 404/.test(lastError.message))throw lastError;return {page:null,images:[]};}
+module.exports={page,hasId,candidates,find};

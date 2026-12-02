@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),f=require('../electron/fandom-body.cjs');
+const file='https://static.wikia.nocookie.net/marvel-rivals/images/a/a9/Adam_Warlock_Guardians_of_the_Galaxy_Vol.3_Full.png';
+test('Fandom page verifies game ID and selects only its full model image',()=>{const html=`<p>ID NO. 1046800</p><img src="${file}/revision/latest/scale-to-width-down/98"><img src="https://static.wikia.nocookie.net/marvel-rivals/images/a/a9/Adam_Warlock_Emote_Full.gif">`;assert.equal(f.hasId(html,'1046800'),true);assert.equal(f.hasId(html,'1046801'),false);assert.deepEqual(f.candidates(html,'Adam Warlock','Guardians of the Galaxy Vol. 3'),[file]);});
+test('Fandom network failure is distinct from missing model',async()=>{await assert.rejects(f.find('Adam Warlock','Living Tribunal','1046501',async()=>{throw Error('offline')}),/offline/);});

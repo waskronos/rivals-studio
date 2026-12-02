@@ -1,0 +1,25 @@
+node_modules/
+dist/
+dist-backup-*/
+backup-before-ui-*/
+.rivalsstudio-code-backups/
+__pycache__/
+*.pyc
+*.log
+
+# Game files and anything built from them never go in the repo
+payload/
+*.pak
+*.utoc
+*.ucas
+*.ubulk
+*.usmap
+
+# Old patch scaffolding and personal working notes
+apply_patch.py
+patch-manifest.json
+PATCH-README.txt
+APPLY-UI-PATCH.txt
+DEVELOPMENT-STATUS.md
+research/
+verification/

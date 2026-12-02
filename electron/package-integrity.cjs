@@ -1,0 +1,7 @@
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+function digest(file){const h=crypto.createHash('sha256'),fd=fs.openSync(file,'r'),buffer=Buffer.alloc(1024*1024);try{let n;while((n=fs.readSync(fd,buffer,0,buffer.length,null)))h.update(buffer.subarray(0,n));return h.digest('hex')}finally{fs.closeSync(fd)}}
+function validateOutput(stem,{headers=true}={}){const files={};for(const ext of ['pak','utoc','ucas']){const file=stem+'.'+ext;let stat;try{stat=fs.lstatSync(file)}catch{throw Error('Missing package output: '+path.basename(file));}if(!stat.isFile()||stat.isSymbolicLink()||stat.size===0)throw Error('Missing package output or invalid companion: '+path.basename(file));files[ext]={path:file,bytes:stat.size,sha256:digest(file)};}
+ if(headers){const fd=fs.openSync(files.utoc.path,'r'),magic=Buffer.alloc(16);try{fs.readSync(fd,magic,0,16,0)}finally{fs.closeSync(fd)}if(magic.toString('ascii')!=='-==--==--==--==-')throw Error('UTOC header signature is invalid');
+ const pak=files.pak,fd2=fs.openSync(pak.path,'r'),tail=Buffer.alloc(Math.min(4096,pak.bytes));try{fs.readSync(fd2,tail,0,tail.length,pak.bytes-tail.length)}finally{fs.closeSync(fd2)}if(!tail.includes(Buffer.from([0xe1,0x12,0x6f,0x5a])))throw Error('PAK footer signature is invalid');}
+ const fingerprint=crypto.createHash('sha256').update(['pak','utoc','ucas'].map(e=>e+':'+files[e].sha256).join('\n')).digest('hex');return {level:headers?'signatures-and-sha256':'sha256-only',fingerprint,files,rendering:'unverified'};}
+module.exports={digest,validateOutput};
